@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Edit {{ c.osiris.code }}{% endblock %}
+{% block head %}<script src="/static/edit.js" defer></script>{% endblock %}
+{% block content %}
+{% set o = c.osiris %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/admin">Your courses</a> › {{ o.code }}</nav>
+<div class="course-head">
+  <div>
+    <h1>{{ o.display_name }}</h1>
+    <p class="meta">{{ o.department_name }}, course code {{ o.code }} {{ m.status(c.status) }}
+    {% if c.input %}<br>Last saved {{ c.input.draft_at|isodate }} by {{ c.input.draft_by }}{% if c.input.published_at %}, published {{ c.input.published_at|isodate }}{% endif %}{% endif %}</p>
+  </div>
+  <div class="head-actions">
+    {% if c.input %}<a class="btn btn-ghost" href="/admin/course/{{ o.code }}/preview">Preview</a>
+    <a class="btn btn-ghost" href="/admin/course/{{ o.code }}/history">History</a>{% endif %}
+    <a class="btn btn-ghost" href="/course/{{ o.code }}">Student page</a>
+  </div>
+</div>
+
+{% if error_msg %}
+<div class="notice notice-error" role="alert" tabindex="-1" id="error-summary">
+  <p><strong>{{ error_msg }}</strong></p>
+  <ul>{% for k, msg in errors.items() %}<li><a href="#f-{{ k }}">{% if msg.startswith(FIELD_BY_KEY[k].label) %}{{ msg }}{% else %}{{ FIELD_BY_KEY[k].label }}: {{ msg }}{% endif %}</a></li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% if c.status == 'changes pending' %}<div class="notice notice-info">You have saved changes that students can't see yet. Publish to make them visible.</div>{% endif %}
+
+<div class="edit-grid">
+<form method="post" action="/admin/course/{{ o.code }}" class="form" id="edit-form" novalidate>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% for f in FIELDS %}
+    {% set v = data.get(f.key) %}
+    {% set err = errors.get(f.key) %}
+    <div class="field {% if err %}has-error{% endif %}" data-key="{{ f.key }}" data-label="{{ f.label }}"
+         data-required="{{ '1' if f.required else '0' }}" data-counts="{{ '1' if f.required or f.recommended else '0' }}">
+      {% if f.kind == 'multiselect' %}
+      <fieldset id="f-{{ f.key }}" {% if err %}aria-invalid="true"{% endif %} aria-describedby="h-{{ f.key }}{% if err %} e-{{ f.key }}{% endif %}">
+        <legend>{{ f.label }} {% if f.required %}<span class="req">Required</span>{% elif f.recommended %}<span class="rec">Recommended</span>{% else %}<span class="opt">Optional</span>{% endif %}</legend>
+        <div class="checks">
+        {% for ok, ov in f.options.items() %}
+          <label><input type="checkbox" name="{{ f.key }}" value="{{ ok }}" {% if v and ok in v %}checked{% endif %}> {{ ov }}</label>
+        {% endfor %}
+        </div>
+      </fieldset>
+      {% else %}
+      <label for="f-{{ f.key }}">{{ f.label }} {% if f.required %}<span class="req">Required</span>{% elif f.recommended %}<span class="rec">Recommended</span>{% else %}<span class="opt">Optional</span>{% endif %}</label>
+      {% if f.kind == 'textarea' or f.kind == 'lines' %}
+        <textarea id="f-{{ f.key }}" name="{{ f.key }}" rows="{{ 6 if f.key.startswith('description') else 4 }}"
+          {% if err %}aria-invalid="true"{% endif %} aria-describedby="h-{{ f.key }}{% if err %} e-{{ f.key }}{% endif %}"
+          {% if f.key == 'description_en' %}data-min="40"{% endif %}>{% if f.kind == 'lines' %}{{ (v or [])|join('\n') }}{% else %}{{ v or '' }}{% endif %}</textarea>
+      {% elif f.kind == 'select' %}
+        <select id="f-{{ f.key }}" name="{{ f.key }}" {% if err %}aria-invalid="true"{% endif %} aria-describedby="h-{{ f.key }}{% if err %} e-{{ f.key }}{% endif %}">
+          <option value="">Choose…</option>
+          {% for ok, ov in f.options.items() %}<option value="{{ ok }}" {% if v == ok %}selected{% endif %}>{{ ov }}</option>{% endfor %}
+        </select>
+      {% elif f.kind == 'number' %}
+        <input id="f-{{ f.key }}" name="{{ f.key }}" inputmode="decimal" value="{{ v or '' }}" class="short"
+          {% if err %}aria-invalid="true"{% endif %} aria-describedby="h-{{ f.key }}{% if err %} e-{{ f.key }}{% endif %}">
+      {% else %}
+        <input id="f-{{ f.key }}" name="{{ f.key }}" value="{{ v or '' }}" maxlength="256"
+          {% if f.key == 'name_en' %}placeholder="{{ o.display_name }}"{% elif f.key == 'name_nl' %}placeholder="{{ o.long_name_nl }}"{% endif %}
+          {% if err %}aria-invalid="true"{% endif %} aria-describedby="h-{{ f.key }}{% if err %} e-{{ f.key }}{% endif %}">
+      {% endif %}
+      {% endif %}
+      {% if f.help %}<p class="help" id="h-{{ f.key }}">{{ f.help }}</p>{% else %}<span id="h-{{ f.key }}" hidden></span>{% endif %}
+      {% if err %}<p class="error" id="e-{{ f.key }}">{{ err }}</p>{% endif %}
+    </div>
+  {% endfor %}
+  <div class="form-actions">
+    <button class="btn btn-ghost" type="submit" name="action" value="save">Save draft</button>
+    <button class="btn" type="submit" name="action" value="submit">Publish</button>
+    <p class="small">Save a draft any time and continue later. Publishing needs all required fields; students and the OOAPI endpoint only see published information.</p>
+  </div>
+</form>
+
+<aside class="edit-side">
+  <section class="panel" id="completeness-panel">
+    <h2>Completeness</h2>
+    <p class="big-meter">{{ m.meter(completeness) }}</p>
+    <div id="missing-list">
+    {% if missing %}
+      <p>Still missing:</p>
+      <ul>{% for f in missing %}<li><a href="#f-{{ f.key }}">{{ f.label }}</a>{% if f.required %} <span class="req">Required</span>{% endif %}</li>{% endfor %}</ul>
+    {% else %}<p class="ok">Everything is filled in.</p>{% endif %}
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Osiris data</h2>
+    <p>{{ m.source('osiris') }}</p>
+    <p class="small">Read-only here. Change these in Osiris.</p>
+    <dl class="kv">
+      <dt>Code</dt><dd>{{ o.code }}</dd>
+      <dt>Name (EN)</dt><dd>{{ o.long_name_en or '–' }}</dd>
+      <dt>Name (NL)</dt><dd lang="nl">{{ o.long_name_nl or '–' }}</dd>
+      <dt>Faculty</dt><dd>{{ o.faculty_name_en }}</dd>
+      <dt>Department</dt><dd>{{ o.department_name }} ({{ o.department_code }})</dd>
+      {% for off in o.offerings %}
+      <dt>{{ off.block_label }}</dt><dd>{{ off.start_date|nicedate }} – {{ off.end_date|nicedate }}<br><span class="small">offering {{ off.offering_id }}</span></dd>
+      {% endfor %}
+      <dt>Staff</dt><dd>{{ o.teachers|join(', ') or '–' }}</dd>
+    </dl>
+  </section>
+</aside>
+</div>
+{% endblock %}

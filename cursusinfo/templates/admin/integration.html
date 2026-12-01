@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Integration report{% endblock %}
+{% block content %}
+<h1>Integration report</h1>
+<p class="lead">What happened when the Osiris file was read, and how it links to the back-office input.</p>
+{% if osiris.fatal %}<div class="notice notice-error" role="alert">{{ osiris.fatal }}</div>{% endif %}
+{% if last_rejected %}<div class="notice notice-error" role="alert">{{ last_rejected }}</div>{% endif %}
+
+<div class="stats">
+  <div class="stat"><strong>{{ osiris.total_lines }}</strong> lines in file</div>
+  <div class="stat"><strong>{{ osiris.blank_lines }}</strong> blank lines skipped</div>
+  <div class="stat"><strong>{{ osiris.rows_used }}</strong> rows used</div>
+  <div class="stat {% if osiris.rows_rejected %}stat-bad{% endif %}"><strong>{{ osiris.rows_rejected }}</strong> rows rejected</div>
+  <div class="stat"><strong>{{ osiris.fixes|length }}</strong> values corrected</div>
+  <div class="stat"><strong>{{ osiris.courses|length }}</strong> courses</div>
+  <div class="stat"><strong>{{ osiris.offerings|length }}</strong> offerings</div>
+  <div class="stat"><strong>{{ with_input }}</strong> courses with input</div>
+  <div class="stat"><strong>{{ published }}</strong> published to OOAPI</div>
+</div>
+
+<p class="small">File {{ osiris.source.split('/')[-1] }}, encoding {{ osiris.encoding }}, read {{ osiris.loaded_at.strftime('%-d %b %Y %H:%M') }}.
+The file has one row per offering per teacher; rows are grouped by offering (CBLO_ID) and course (CURSUS).</p>
+{% if user.is_admin %}
+<form method="post" action="/admin/reload" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-ghost btn-small">Reload Osiris file</button></form>
+{% endif %}
+
+{% if osiris.excluded_courses %}
+<h2>Courses left out</h2>
+<ul>{% for code, reason in osiris.excluded_courses.items() %}<li>{{ code }}: {{ reason }}</li>{% endfor %}</ul>
+{% endif %}
+
+<h2>Back-office input that cannot be linked</h2>
+{% if unlinked %}
+<div class="notice notice-error">These courses have information in the back office, but their code is not in the current Osiris file. They are hidden from students and the OOAPI endpoint until the code is back in Osiris.</div>
+<ul>{% for i in unlinked %}<li>{{ i.course_code }}, last saved {{ i.draft_at|isodate }} by {{ i.draft_by }}</li>{% endfor %}</ul>
+{% else %}<p class="ok">All back-office input links to a course in Osiris.</p>{% endif %}
+
+<h2>Messages from reading the Osiris file</h2>
+<p>
+  <a href="/admin/integration" {% if not severity %}aria-current="true"{% endif %}>All ({{ osiris.issues|length }})</a>,
+  <a href="/admin/integration?severity=error" {% if severity == 'error' %}aria-current="true"{% endif %}>rows rejected ({{ osiris.errors|length }})</a>,
+  <a href="/admin/integration?severity=fixed" {% if severity == 'fixed' %}aria-current="true"{% endif %}>corrected ({{ osiris.fixes|length }})</a>,
+  <a href="/admin/integration?severity=warning" {% if severity == 'warning' %}aria-current="true"{% endif %}>warnings ({{ osiris.warnings|length }})</a>
+</p>
+{% if issues %}
+<div class="table-scroll">
+<table class="list">
+  <thead><tr><th scope="col">Line</th><th scope="col">Type</th><th scope="col">Course</th><th scope="col">Offering</th><th scope="col">Message</th></tr></thead>
+  <tbody>
+  {% for i in issues %}
+    <tr><td>{{ i.line or '–' }}</td><td><span class="status status-{{ {'error': 'bad', 'fixed': 'published'}.get(i.severity, 'warn') }}">{{ {'error': 'Rejected', 'fixed': 'Corrected'}.get(i.severity, 'Warning') }}</span></td>
+      <td>{% if i.course_code and i.course_code in osiris.courses %}<a href="/course/{{ i.course_code }}">{{ i.course_code }}</a>{% else %}{{ i.course_code or '–' }}{% endif %}</td><td>{{ i.offering_id or '–' }}</td><td>{{ i.message }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if issue_total > issues|length %}<p class="small">Showing the first {{ issues|length }} of {{ issue_total }}.</p>{% endif %}
+{% else %}<p class="ok">No messages.</p>{% endif %}
+{% endblock %}

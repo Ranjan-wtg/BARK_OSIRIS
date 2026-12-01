@@ -1,0 +1,38 @@
+# systemd unit for Cursusinfo. Install to /etc/systemd/system/, then:
+#   systemctl daemon-reload && systemctl enable --now cursusinfo
+# Assumes the app is in /opt/cursusinfo (with .venv from `uv sync --no-dev`),
+# settings in /etc/cursusinfo/cursusinfo.env, and data in /var/lib/cursusinfo.
+
+[Unit]
+Description=Cursusinfo course information application
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cursusinfo
+Group=cursusinfo
+WorkingDirectory=/opt/cursusinfo
+EnvironmentFile=/etc/cursusinfo/cursusinfo.env
+# One worker: the catalogue, rate limits and login throttle live in this process.
+ExecStart=/opt/cursusinfo/.venv/bin/uvicorn cursusinfo.main:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=on-failure
+RestartSec=5
+
+# Hardening
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/cursusinfo
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

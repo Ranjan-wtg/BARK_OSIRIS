@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Courses{% endblock %}
+{% block content %}
+<div class="search-intro">
+  <h1>Find a course</h1>
+  <p class="lead">All {{ all_count }} courses at Utrecht University in 2026–2027. {{ with_info }} have a full description from their coordinator so far.</p>
+</div>
+{% if not osiris_ok %}<div class="notice notice-error">Course data from Osiris could not be loaded, so the list is empty. Contact the administrator.</div>{% endif %}
+
+<form class="filters" method="get" action="/" id="filters" role="search">
+  <div class="field field-search">
+    <label for="q">Search by name, code, department or topic</label>
+    <input id="q" name="q" type="search" value="{{ f.q }}" placeholder="e.g. neuroscience, 200300004, sociology" autocomplete="off">
+  </div>
+  <details class="filter-panel" open>
+  <summary>Filters{% set active = [f.faculty, f.department, f.block, f.lang, f.level, f.info]|select|list|length %}{% if active %} ({{ active }} active){% endif %}</summary>
+  <div class="filter-grid">
+  <div class="field">
+    <label for="faculty">Faculty</label>
+    <select id="faculty" name="faculty">
+      <option value="">All faculties</option>
+      {% for fc in faculties %}<option value="{{ fc }}" {% if f.faculty == fc %}selected{% endif %}>{{ FACULTIES.get(fc, (fc, fc))[1] }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="department">Department</label>
+    <select id="department" name="department">
+      <option value="">All departments</option>
+      {% for d in departments %}<option value="{{ d[0] }}" {% if f.department == d[0] %}selected{% endif %}>{{ d[1] }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="block">Runs in</label>
+    <select id="block" name="block">
+      <option value="">Any block</option>
+      {% for b in BLOCKS %}<option value="{{ b }}" {% if f.block == b %}selected{% endif %}>Block {{ b }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="lang">Language</label>
+    <select id="lang" name="lang">
+      <option value="">Any language</option>
+      {% for k, v in LANGUAGES.items() %}<option value="{{ k }}" {% if f.lang == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="level">Level</label>
+    <select id="level" name="level">
+      <option value="">Any level</option>
+      {% for k, v in LEVELS.items() %}<option value="{{ k }}" {% if f.level == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+    </select>
+  </div>
+  </div>
+  </details>
+  <div class="filter-row">
+    <div class="field-check">
+      <label><input type="checkbox" name="info" value="1" {% if f.info == '1' %}checked{% endif %}> Only courses with a full description</label>
+    </div>
+    <div class="filter-actions">
+      <button type="submit" class="btn btn-small">Show courses</button>
+      <a href="/" class="btn btn-ghost btn-small">Clear filters</a>
+    </div>
+    <div class="sort">
+      <label for="sort">Sort by</label>
+      <select id="sort" name="sort">
+        <option value="">Full descriptions first</option>
+        <option value="start" {% if f.sort == 'start' %}selected{% endif %}>Start date</option>
+        <option value="code" {% if f.sort == 'code' %}selected{% endif %}>Course code</option>
+      </select>
+    </div>
+  </div>
+  <p class="hint">Language and level are known once a coordinator has described the course.</p>
+</form>
+
+<div id="results" aria-live="polite">
+{% include "_results.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Staff sign in{% endblock %}
+{% block content %}
+<div class="narrow">
+<h1>Staff sign in</h1>
+<p>Course coordinators and lecturers sign in to add and edit course information. Students don't need to sign in.</p>
+{% if error %}<div class="notice notice-error" role="alert">{{ error }}</div>{% endif %}
+{% if oidc %}
+  <p><a class="btn" href="/admin/login/oidc">Sign in with your institution account</a></p>
+  {% if local %}<p class="divider"><span>or use a test account</span></p>{% endif %}
+{% endif %}
+{% if local %}
+<form method="post" action="/admin/login" class="form">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="next" value="{{ next }}">
+  <div class="field">
+    <label for="username">Username</label>
+    <input id="username" name="username" autocomplete="username" required value="{{ username or '' }}" autofocus>
+  </div>
+  <div class="field">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+  </div>
+  <button class="btn" type="submit">Sign in</button>
+</form>
+<p class="small">Test login for the hackathon. In production this is switched off and staff sign in through the UU identity provider (OpenID Connect).</p>
+{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<h1>Audit log</h1>
+<p class="lead">Sign-ins, refused access, publications and Osiris reloads, newest first. Content changes per course are in each course's history.</p>
+{% if entries %}
+<div class="table-scroll">
+<table class="list">
+  <thead><tr><th scope="col">When</th><th scope="col">Event</th><th scope="col">User</th><th scope="col">IP address</th><th scope="col">Details</th></tr></thead>
+  <tbody>
+  {% for e in entries %}
+    <tr><td class="nowrap">{{ e.at|isodate }}</td>
+      <td><span class="status {% if 'fail' in e.event or 'refused' in e.event or 'denied' in e.event or 'rejected' in e.event or 'throttled' in e.event %}status-bad{% endif %}">{{ e.event|replace('_', ' ') }}</span></td>
+      <td>{{ e.username or '–' }}</td><td>{{ e.ip or '–' }}</td><td>{{ e.detail or '' }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="small">Showing the latest {{ entries|length }} events.</p>
+{% else %}<div class="empty"><p>No events yet.</p></div>{% endif %}
+{% endblock %}

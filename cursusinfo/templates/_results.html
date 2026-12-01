@@ -1,0 +1,42 @@
+{% import "_macros.html" as m %}
+<p class="result-count"><strong>{{ total }}</strong> course{{ '' if total == 1 else 's' }}{% if pages > 1 %}, page {{ page }} of {{ pages }}{% endif %}</p>
+{% if not courses %}
+  <div class="empty">
+    <p><strong>No courses match these filters.</strong></p>
+    <p>Try fewer or broader words, another block, or <a href="/">clear all filters</a>.</p>
+  </div>
+{% endif %}
+<ul class="cards">
+{% for c in courses %}
+  {% set o = c.osiris %}
+  <li class="card">
+    <div class="card-main">
+      <h2><a href="/course/{{ o.code }}">{{ c.name }}</a></h2>
+      <p class="meta">{{ o.department_name }}, {{ o.faculty_name_en }}</p>
+      {% if c.has_info %}
+        <p class="summary">{{ c.data.description_en|truncate(200) }}</p>
+      {% else %}
+        <p class="summary muted">No description yet. Dates and enrolment come from Osiris.</p>
+      {% endif %}
+    </div>
+    <div class="card-side">
+      {{ m.strip(covered(o.code)) }}
+      <p class="card-facts">
+        {%- set facts = [] -%}
+        {%- if c.ects %}{% set _ = facts.append(c.ects|round(1)|string|replace('.0','') ~ ' EC') %}{% endif -%}
+        {%- if c.data and c.data.teaching_language %}{% set _ = facts.append(LANGUAGES[c.data.teaching_language]) %}{% endif -%}
+        {%- if c.data and c.data.level %}{% set _ = facts.append(LEVELS[c.data.level]) %}{% endif -%}
+        {{ facts|join(', ') }}{% if facts %}<br>{% endif %}<span class="code">Code {{ o.code }}</span>
+      </p>
+      <button type="button" class="compare-toggle" data-compare="{{ o.code }}" aria-pressed="false">+ Compare</button>
+    </div>
+  </li>
+{% endfor %}
+</ul>
+{% if pages > 1 %}
+<nav class="pager" aria-label="Pages">
+  {% if page > 1 %}<a href="{{ page_url(page - 1) }}" rel="prev">Previous page</a>{% endif %}
+  <span>Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a href="{{ page_url(page + 1) }}" rel="next">Next page</a>{% endif %}
+</nav>
+{% endif %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}OOAPI validation{% endblock %}
+{% block content %}
+<h1>OOAPI v5 validation</h1>
+<p class="lead">Every response the endpoint can currently produce, checked against the official
+<a href="https://github.com/open-education-api/specification/tree/v5.0/v5" rel="noopener noreferrer">OOAPI v5.0 specification</a> files.</p>
+
+{% if failed %}
+<div class="notice notice-error" role="alert"><strong>{{ failed|length }} of {{ results|length }} responses do not match the specification.</strong></div>
+{% else %}
+<div class="notice notice-success" role="status"><strong>All {{ results|length }} responses match the specification.</strong></div>
+{% endif %}
+
+<div class="table-scroll">
+<table class="list">
+  <thead><tr><th scope="col">Endpoint</th><th scope="col">Responses checked</th><th scope="col">Valid</th><th scope="col">Example</th></tr></thead>
+  <tbody>
+  {% for route, rs in by_route.items() %}
+    <tr><td><code>GET {{ route }}</code></td><td>{{ rs|length }}</td>
+      <td>{% set bad = rs|rejectattr('ok')|list %}{% if bad %}<span class="status status-bad">{{ bad|length }} invalid</span>{% else %}<span class="status status-published">all valid</span>{% endif %}</td>
+      <td><a href="{{ rs[0].url }}">{{ rs[0].url|truncate(60) }}</a></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% if failed %}
+<h2>Problems</h2>
+{% for r in failed[:50] %}
+<p><code>{{ r.url }}</code></p>
+<ul>{% for e in r.errors %}<li><code>{{ e }}</code></li>{% endfor %}</ul>
+{% endfor %}
+{% endif %}
+
+<h2>How this is checked</h2>
+<ul>
+  <li>The specification files are an unmodified copy of the v5.0 release, shipped with the application.</li>
+  <li>Responses are validated with an OpenAPI 3.0 schema validator, including required fields, enumerations, formats (UUID, date, URI) and patterns.</li>
+  <li><code>/offerings/{id}</code> is checked against <code>CourseOffering</code>. The spec defines it as one of three offering types, but a course offering also matches the program-offering schema, so the strict check can never pass for any course offering.</li>
+  <li>Independent check: run SURF's <a href="https://github.com/SURFnet/eduhub-validator" rel="noopener noreferrer">eduhub-validator</a> against this server's <code>/ooapi/v5</code> base URL.</li>
+</ul>
+<p><a href="/admin/ooapi-check.json">Machine-readable result (JSON)</a></p>
+{% endblock %}

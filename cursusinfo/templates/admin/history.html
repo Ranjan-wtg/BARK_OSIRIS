@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}History {{ c.osiris.code }}{% endblock %}
+{% block content %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/admin">Your courses</a> › <a href="/admin/course/{{ c.code }}">{{ c.code }}</a> › History</nav>
+<h1>Change history</h1>
+<p class="lead">{{ c.osiris.display_name }}. Every saved draft and every publication, newest first, with what changed.</p>
+{% if not diffs %}<div class="empty"><p>No changes yet.</p></div>{% endif %}
+<ol class="history">
+{% for e, changes in diffs %}
+  <li>
+    <p><strong>{{ 'Published' if e.action == 'submit' else 'Draft saved' }}</strong> · {{ e.at|isodate }} · {{ e.by_user }}</p>
+    {% if changes %}
+    <table class="diff">
+      {% for f, old, new in changes %}
+      <tr><th scope="row">{{ f.label }}</th>
+        <td><del>{% if old is string %}{{ old }}{% elif old %}{{ old|join('; ') }}{% else %}<em>empty</em>{% endif %}</del></td>
+        <td><ins>{% if new is string %}{{ new }}{% elif new %}{{ new|join('; ') }}{% else %}<em>empty</em>{% endif %}</ins></td></tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="small">No field changes (saved or published as-is).</p>{% endif %}
+  </li>
+{% endfor %}
+</ol>
+{% endblock %}

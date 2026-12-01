@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Back office{% endblock %}
+{% block content %}
+<h1>Your courses</h1>
+<p class="lead">You can edit {{ user.scope_text() }}: {{ counts.total }} course{{ '' if counts.total == 1 else 's' }}.</p>
+
+<div class="stats">
+  <a class="stat {% if status == '' %}active{% endif %}" href="/admin?q={{ q }}"><strong>{{ counts.total }}</strong> all</a>
+  <a class="stat {% if status == 'no input' %}active{% endif %}" href="/admin?status=no+input&q={{ q }}"><strong>{{ counts.get('no input', 0) }}</strong> no information yet</a>
+  <a class="stat {% if status == 'draft' %}active{% endif %}" href="/admin?status=draft&q={{ q }}"><strong>{{ counts.get('draft', 0) }}</strong> draft</a>
+  <a class="stat {% if status == 'changes pending' %}active{% endif %}" href="/admin?status=changes+pending&q={{ q }}"><strong>{{ counts.get('changes pending', 0) }}</strong> unpublished changes</a>
+  <a class="stat {% if status == 'published' %}active{% endif %}" href="/admin?status=published&q={{ q }}"><strong>{{ counts.get('published', 0) }}</strong> published</a>
+</div>
+
+<form method="get" action="/admin" class="filters filters-inline" role="search">
+  <input type="hidden" name="status" value="{{ status }}">
+  <div class="field field-search">
+    <label for="q">Find a course by code or name</label>
+    <input id="q" name="q" type="search" value="{{ q }}" placeholder="e.g. 200300004 or sociology">
+  </div>
+  <button class="btn" type="submit">Search</button>
+</form>
+
+{% if user.is_admin %}
+<p class="admin-links"><a href="/admin/integration">Integration report</a> · <a href="/admin/ooapi-check">OOAPI validation</a> · <a href="/admin/audit">Audit log</a></p>
+{% else %}
+<p class="admin-links"><a href="/admin/integration">Integration report</a></p>
+{% endif %}
+
+{% if osiris.fatal %}<div class="notice notice-error">{{ osiris.fatal }}</div>{% endif %}
+
+<p class="result-count">{{ found }} course{{ '' if found == 1 else 's' }}{% if pages > 1 %} · page {{ page }} of {{ pages }}{% endif %}</p>
+{% if rows %}
+<div class="table-scroll">
+<table class="list">
+  <thead><tr><th scope="col">Course</th><th scope="col">Department</th><th scope="col">Status</th><th scope="col">Complete</th><th scope="col">Last change</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+  <tbody>
+  {% for c in rows %}
+    {% set dc = c.input.draft if c.input else none %}
+    <tr>
+      <td><a href="/admin/course/{{ c.code }}">{{ c.osiris.display_name }}</a><br><span class="code">{{ c.code }}</span></td>
+      <td>{{ c.osiris.department_name }}</td>
+      <td>{{ m.status(c.status) }}</td>
+      <td class="nowrap">{{ m.meter(completeness_of(c.input.draft) if c.input else 0) }}</td>
+      <td class="small">{% if c.input %}{{ c.input.draft_at|isodate }}<br>by {{ c.input.draft_by }}{% else %}–{% endif %}</td>
+      <td><a class="btn btn-small" href="/admin/course/{{ c.code }}">{{ 'Add information' if not c.input else 'Edit' }}</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="empty"><p>No courses match. {% if counts.total == 0 %}Your account is not linked to any department yet; ask an administrator.{% endif %}</p></div>
+{% endif %}
+{% if pages > 1 %}
+<nav class="pager" aria-label="Pages">
+  {% if page > 1 %}<a href="{{ page_url(page - 1) }}">← Previous</a>{% endif %}
+  <span>Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a href="{{ page_url(page + 1) }}">Next →</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

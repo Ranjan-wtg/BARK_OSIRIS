@@ -1,0 +1,51 @@
+{% import "_macros.html" as m %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Course information{% endblock %} · Cursusinfo</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" href="data:,">
+  <script src="/static/app.js" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block bodyclass %}{% endblock %}">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-text"><strong>Universiteit Utrecht</strong><span>Course information · hackathon prototype</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Main">
+      <a href="/" {% if request.url.path == '/' %}aria-current="page"{% endif %}>Courses</a>
+      <a href="/compare" id="compare-link" {% if request.url.path == '/compare' %}aria-current="page"{% endif %}>Compare <span class="count" id="compare-count" hidden>0</span></a>
+      <a href="/about" {% if request.url.path == '/about' %}aria-current="page"{% endif %}>About</a>
+      {% if user %}
+        <a href="/admin" {% if request.url.path.startswith('/admin') %}aria-current="page"{% endif %}>Back office</a>
+      {% else %}
+        <a href="/admin" class="staff-link">Staff sign in</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+{% if user %}
+<aside class="userbar" aria-label="Your account">
+  <div class="wrap">
+    Signed in as <strong>{{ user.name }}</strong> ({{ user.role }}, {{ user.auth_method }} login) · can edit {{ user.scope_text() }}
+    <form method="post" action="/admin/logout" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link">Sign out</button></form>
+  </div>
+</aside>
+{% endif %}
+<main id="main" class="wrap">
+  {% if flash %}<div class="notice notice-{{ flash[0] }}" role="status">{{ flash[1] }}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    Prototype built for the UU Osiris Hackathon. Core course data from Osiris; additional information entered by course coordinators.
+    Open data: <a href="/ooapi/v5/">OOAPI v5 endpoint</a>.
+  </div>
+</footer>
+</body>
+</html>

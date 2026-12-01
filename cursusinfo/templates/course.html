@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}{{ c.name }}{% endblock %}
+{% block content %}
+{% set o = c.osiris %}
+{% set d = c.data or {} %}
+{% if preview %}
+<div class="notice notice-preview">
+  <strong>Preview of your draft.</strong> This is what students will see after you publish.
+  <a href="/admin/course/{{ o.code }}">Back to editing</a>
+</div>
+{% endif %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Courses</a> / {{ o.code }}</nav>
+
+<div class="course-head">
+  <div>
+    <h1>{{ c.name }}</h1>
+    {% if c.get('name_nl').value and c.get('name_nl').value != c.name %}<p class="subtitle" lang="nl">{{ c.get('name_nl').value }}</p>{% endif %}
+    <p class="meta">{{ o.department_name }}, Faculty of {{ o.faculty_name_en }}<br><span class="code">Course code {{ o.code }}</span></p>
+  </div>
+  <div class="head-actions">
+    <button type="button" class="btn btn-ghost compare-toggle" data-compare="{{ o.code }}" aria-pressed="false">+ Compare</button>
+    {% if can_edit and not preview %}<a class="btn" href="/admin/course/{{ o.code }}">Edit information</a>{% endif %}
+  </div>
+</div>
+
+{% if timeline %}
+{% set t = timeline %}
+{% set row_h = 34 %}
+{% set top = 58 %}
+{% set h = top + t.rows|length * (row_h * 2) + 12 %}
+<figure class="timeline">
+  <div class="timeline-scroll" tabindex="0" role="region" aria-label="Year timeline (scrolls sideways on small screens)">
+  <svg viewBox="0 0 {{ t.width }} {{ h }}" role="img" aria-labelledby="tl-cap">
+    {% for band in t.bands %}
+      <rect class="band{% if loop.index is even %} band-alt{% endif %}" x="{{ band.x }}" y="0" width="{{ band.w }}" height="{{ h }}"/>
+      <text class="band-label" x="{{ band.x + 8 }}" y="18">{{ band.label }}</text>
+    {% endfor %}
+    {% for mo in t.months %}
+      <line class="month" x1="{{ mo.x }}" y1="26" x2="{{ mo.x }}" y2="{{ h }}"/>
+      <text class="month-label" x="{{ mo.x + 4 }}" y="42">{{ mo.label }}{% if mo.year %} {{ mo.year }}{% endif %}</text>
+    {% endfor %}
+    {% for r in t.rows %}
+      {% set y = top + loop.index0 * row_h * 2 %}
+      {% if r.enrol %}
+        <rect class="enrol" x="{{ r.enrol.x }}" y="{{ y }}" width="{{ r.enrol.w }}" height="{{ row_h - 8 }}" rx="2"/>
+        <text class="enrol-label" x="{{ r.enrol.x }}" y="{{ y + row_h + 6 }}">Enrol {{ r.enrol.start|nicedate }} – {{ r.enrol.end|nicedate }}</text>
+      {% endif %}
+      <rect class="teach" x="{{ r.x }}" y="{{ y }}" width="{{ r.w }}" height="{{ row_h - 8 }}" rx="2"/>
+      <text class="teach-label" x="{{ r.x + 8 }}" y="{{ y + 18 }}">{{ r.label }}</text>
+    {% endfor %}
+    {% if t.today is not none %}
+      <line class="today" x1="{{ t.today }}" y1="26" x2="{{ t.today }}" y2="{{ h }}"/>
+      <text class="today-label" x="{{ t.today + 4 }}" y="{{ h - 6 }}">Today</text>
+    {% endif %}
+  </svg>
+  </div>
+  <figcaption id="tl-cap">
+    <span class="legend"><span class="l-teach">Teaching</span><span class="l-enrol">Enrolment period</span>{% if t.today is not none %}<span class="l-today">Today</span>{% endif %}</span>
+    <span class="sr-only">
+      {% for r in t.rows %}{{ r.label }}: teaching {{ r.start|nicedate }} to {{ r.end|nicedate }}{% if r.enrol %}, enrolment {{ r.enrol.start|nicedate }} to {{ r.enrol.end|nicedate }}{% endif %}. {% endfor %}
+    </span>
+  </figcaption>
+</figure>
+{% endif %}
+
+<dl class="facts">
+  <div><dt>Study load</dt><dd>{% if c.ects %}{{ c.ects|round(1)|string|replace('.0','') }} EC{% else %}<span class="missing">Not provided yet</span>{% endif %}</dd></div>
+  <div><dt>Level</dt><dd>{% if d.level %}{{ LEVELS[d.level] }}{% else %}<span class="missing">Not provided yet</span>{% endif %}</dd></div>
+  <div><dt>Language</dt><dd>{% if d.teaching_language %}{{ LANGUAGES[d.teaching_language] }}{% else %}<span class="missing">Not provided yet</span>{% endif %}</dd></div>
+  <div><dt>Mode</dt><dd>{% if d.mode_of_delivery %}{{ d.mode_of_delivery|map('extract', MODES)|join(', ') }}{% else %}<span class="missing">Not provided yet</span>{% endif %}</dd></div>
+</dl>
+
+<div class="course-grid">
+  <div class="course-main">
+    <p class="provenance">
+      {% if c.has_info %}{{ m.source('input') }} Description, outcomes, assessment, materials, credits, level, language and mode{% if c.input and not preview and c.input.published_at %}, published {{ c.input.published_at|isodate }}{% endif %}.
+      {% else %}{{ m.source('input') }} The coordinator has not published information for this course yet.{% endif %}
+    </p>
+    <section>
+      <h2>About this course</h2>
+      {% if d.description_en %}
+        {% for para in d.description_en.split('\n') if para.strip() %}<p>{{ para }}</p>{% endfor %}
+        {% if d.description_nl %}<details><summary>Nederlandse beschrijving</summary><div lang="nl">{% for para in d.description_nl.split('\n') if para.strip() %}<p>{{ para }}</p>{% endfor %}</div></details>{% endif %}
+      {% else %}
+        <p class="missing">No description yet.</p>
+      {% endif %}
+    </section>
+    <section>
+      <h2>What you will learn</h2>
+      {% if d.learning_outcomes %}<ul>{% for x in d.learning_outcomes %}<li>{{ x }}</li>{% endfor %}</ul>
+      {% else %}<p class="missing">No learning outcomes yet.</p>{% endif %}
+    </section>
+    <section>
+      <h2>How you are assessed</h2>
+      {% if d.assessment %}{% for para in d.assessment.split('\n') if para.strip() %}<p>{{ para }}</p>{% endfor %}
+      {% else %}<p class="missing">No assessment information yet.</p>{% endif %}
+    </section>
+    <section>
+      <h2>Reading list and materials</h2>
+      {% if d.resources %}<ul>{% for x in d.resources %}<li>{% if x.startswith('http://') or x.startswith('https://') %}<a href="{{ x }}" rel="noopener noreferrer">{{ x }}</a>{% else %}{{ x }}{% endif %}</li>{% endfor %}</ul>
+      {% else %}<p class="missing">No reading list yet.</p>{% endif %}
+    </section>
+  </div>
+
+  <aside class="course-side" aria-label="Schedule and enrolment">
+    <section class="panel panel-osiris">
+      <h2>When and how to enrol</h2>
+      <p>{{ m.source('osiris') }}</p>
+      {% for off in o.offerings %}
+        <div class="offering">
+          <p><strong>{{ off.block_label }}</strong>, {{ off.start_date|nicedate }} – {{ off.end_date|nicedate }}</p>
+          <p>{{ m.enrol(off, today) }}</p>
+          {% if off.enroll_start and off.enroll_end %}<p class="small">Enrolment period {{ off.enroll_start|nicedate }} – {{ off.enroll_end|nicedate }}</p>{% endif %}
+        </div>
+      {% else %}
+        <p class="missing">No dates in Osiris.</p>
+      {% endfor %}
+      <p class="small">Enrol in Osiris Student.</p>
+    </section>
+    <section class="panel panel-osiris">
+      <h2>Teaching staff</h2>
+      <p>{{ m.source('osiris') }}</p>
+      {% if not o.teachers %}<p class="missing">No teachers listed in Osiris.</p>
+      {% elif settings.show_staff_ids %}
+        <p class="small">Osiris staff IDs ({{ o.teachers|length }}):</p>
+        <ul class="staff">{% for t in o.teachers %}<li>{{ t }}</li>{% endfor %}</ul>
+      {% else %}
+        <p>{{ o.teachers|length }} teacher{{ '' if o.teachers|length == 1 else 's' }} listed in Osiris.</p>
+      {% endif %}
+    </section>
+    {% if not preview and c.publishable %}
+    <p class="small"><a href="/ooapi/v5/courses?primaryCode={{ o.code }}">This course as open data (OOAPI v5)</a></p>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

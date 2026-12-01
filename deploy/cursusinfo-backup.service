@@ -1,0 +1,15 @@
+[Unit]
+Description=Cursusinfo database backup
+
+[Service]
+Type=oneshot
+User=cursusinfo
+Group=cursusinfo
+WorkingDirectory=/opt/cursusinfo
+EnvironmentFile=/etc/cursusinfo/cursusinfo.env
+ExecStart=/opt/cursusinfo/.venv/bin/python scripts/backup.py --verify
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/cursusinfo
+UMask=0077

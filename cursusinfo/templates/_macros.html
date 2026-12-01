@@ -1,0 +1,25 @@
+{% macro source(src) -%}
+{%- if src == 'osiris' -%}<span class="src src-osiris">From Osiris</span>
+{%- elif src == 'input' -%}<span class="src src-input">From the coordinator</span>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro status(st) -%}
+<span class="status status-{{ st|replace(' ', '-') }}">{{ st|capitalize }}</span>
+{%- endmacro %}
+
+{% macro meter(pct, label='complete') -%}
+<meter class="meter" min="0" max="100" low="50" high="99" optimum="100" value="{{ pct }}" aria-label="{{ pct }}% {{ label }}">{{ pct }}%</meter><span class="meter-text">{{ pct }}%</span>
+{%- endmacro %}
+
+{% macro enrol(off, today) -%}
+{%- set st = enrolment_status(off, today) -%}
+<span class="enrol enrol-{{ st[0] }}">{{ st[1] }}</span>
+{%- endmacro %}
+
+{# The academic-year strip: blocks 1-4, highlighted where the course has teaching. #}
+{% macro strip(blocks) -%}
+<span class="strip" role="img" aria-label="{% if blocks %}Runs in block {{ blocks|join(', ') }}{% else %}Not scheduled in blocks 1 to 4{% endif %}">
+  {%- for b in BLOCKS %}<span class="strip-b{% if b in blocks %} on{% endif %}" aria-hidden="true">{{ b }}</span>{% endfor -%}
+</span>
+{%- endmacro %}

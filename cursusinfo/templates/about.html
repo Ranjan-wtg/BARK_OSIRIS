@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}About{% endblock %}
+{% block content %}
+<h1>About this application</h1>
+<p class="lead">A prototype showing that course information can be managed outside Osiris, without losing functionality or ease of use, and shared through an open standard.</p>
+
+<h2>How the data flows</h2>
+<ol class="flow">
+  <li><strong>Osiris CSV</strong> → the Integration reads core course data: code, names, department, dates, enrolment period and staff.</li>
+  <li><strong>Back-office input</strong> → course coordinators sign in and add the description, learning outcomes, assessment, reading list, credits, level and language.</li>
+  <li><strong>Integration</strong> → links both sources on the Osiris course code and keeps track of where each value came from.</li>
+  <li><strong>Student UI</strong> → students browse, filter and compare courses without signing in. Every value shows its source.</li>
+  <li><strong>OOAPI v5 endpoint</strong> → other applications read the same combined information in the national Open Education API format.</li>
+</ol>
+
+<h2 id="ooapi">Open data: OOAPI v5</h2>
+<p>Base URL: <a href="/ooapi/v5/"><code>/ooapi/v5/</code></a>. Read-only, no login, follows the
+<a href="https://github.com/open-education-api/specification/tree/v5.0/v5" rel="noopener noreferrer">OOAPI v5.0 specification</a>.
+Currently {{ published }} published course{{ '' if published == 1 else 's' }}.</p>
+<ul>
+  <li><a href="/ooapi/v5/courses"><code>GET /courses</code></a> (filters: <code>q</code>, <code>primaryCode</code>, <code>teachingLanguage</code>, <code>level</code>, <code>modeOfDelivery</code>; paging: <code>pageSize</code>, <code>pageNumber</code>)</li>
+  <li><code>GET /courses/{courseId}</code>, <code>GET /courses/{courseId}/offerings</code>, <code>GET /offerings/{offeringId}</code></li>
+  <li><a href="/ooapi/v5/organizations"><code>GET /organizations</code></a>, <code>GET /organizations/{id}</code>, <code>GET /organizations/{id}/courses</code></li>
+  <li><a href="/ooapi/v5/academic-sessions"><code>GET /academic-sessions</code></a>, <code>GET /academic-sessions/{id}</code></li>
+</ul>
+<p>Only courses whose coordinator has published the required fields (description, level, language) appear in <code>/courses</code>, because OOAPI requires them.
+Every response is checked against the official specification files.</p>
+
+<h2>Digital autonomy</h2>
+<ul>
+  <li>Open-source building blocks only: Python, FastAPI, Jinja, SQLite. No cloud services, no external fonts, scripts or trackers.</li>
+  <li>Runs on any server the university controls; the data is one SQLite file and the Osiris CSV.</li>
+  <li>Sign-in through OpenID Connect, so it can connect to the UU identity provider or any self-hosted one.</li>
+  <li>Data leaves through an open standard (OOAPI), so other applications are not tied to this one.</li>
+</ul>
+
+<h2>Osiris data</h2>
+<p>Loaded {{ osiris.loaded_at.strftime('%-d %b %Y %H:%M') }}: {{ osiris.courses|length }} courses, {{ osiris.offerings|length }} offerings,
+{{ osiris.rows_used }} rows used, {{ osiris.blank_lines }} blank lines skipped.</p>
+{% endblock %}

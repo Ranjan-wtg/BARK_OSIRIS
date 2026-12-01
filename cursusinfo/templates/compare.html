@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Compare courses{% endblock %}
+{% block content %}
+<h1>Compare courses</h1>
+{% if missing %}<div class="notice notice-error">Not found in Osiris: {{ missing|join(', ') }}.</div>{% endif %}
+{% if courses|length < 2 %}
+  <div class="empty">
+    <p><strong>Pick at least two courses to compare.</strong></p>
+    <p>Use <em>+ Compare</em> on a course in the <a href="/">course list</a>. You can compare up to {{ max }} courses. The comparison has its own link, so you can share it.</p>
+    {% if courses %}<p>Selected so far: <a href="/course/{{ courses[0].code }}">{{ courses[0].name }}</a></p>{% endif %}
+  </div>
+{% else %}
+{% set rows = [
+  ('Runs in', 'runs'), ('Faculty', 'faculty'), ('Department', 'department'), ('Dates', 'dates'),
+  ('Enrolment', 'enrol'), ('Study load', 'ects'), ('Level', 'level'), ('Language', 'lang'), ('Mode', 'mode'),
+  ('Assessment', 'assessment'), ('Learning outcomes', 'outcomes'), ('Reading list', 'resources'), ('Teaching staff', 'staff')
+] %}
+{% macro cell(c, key) -%}
+  {%- set o = c.osiris -%}{%- set d = c.data or {} -%}
+  {%- if key == 'faculty' -%}{{ o.faculty_name_en }}
+  {%- elif key == 'department' -%}{{ o.department_name }}
+  {%- elif key == 'runs' -%}{{ m.strip(covered(o.code)) }}
+  {%- elif key == 'dates' -%}{% for off in o.offerings %}{{ off.start_date|nicedate }} – {{ off.end_date|nicedate }}{% if not loop.last %}<br>{% endif %}{% endfor %}
+  {%- elif key == 'enrol' -%}{% for off in o.offerings %}{{ m.enrol(off, none) }}{% if not loop.last %}<br>{% endif %}{% endfor %}
+  {%- elif key == 'ects' -%}{% if c.ects %}{{ c.ects|round(1)|string|replace('.0','') }} EC{% else %}<span class="missing">–</span>{% endif %}
+  {%- elif key == 'level' -%}{{ LEVELS.get(d.level) or '–' }}
+  {%- elif key == 'lang' -%}{{ LANGUAGES.get(d.teaching_language) or '–' }}
+  {%- elif key == 'mode' -%}{{ (d.mode_of_delivery or [])|map('extract', MODES)|join(', ') or '–' }}
+  {%- elif key == 'assessment' -%}{{ d.assessment or '–' }}
+  {%- elif key == 'outcomes' -%}{% if d.learning_outcomes %}<ul>{% for x in d.learning_outcomes %}<li>{{ x }}</li>{% endfor %}</ul>{% else %}–{% endif %}
+  {%- elif key == 'resources' -%}{{ (d.resources or [])|length or '–' }}{% if d.resources %} item{{ 's' if d.resources|length != 1 }}{% endif %}
+  {%- elif key == 'staff' -%}{{ o.teachers|length }}
+  {%- endif -%}
+{%- endmacro %}
+<p class="hint">Rows where the courses differ are highlighted. <button type="button" class="link" id="diff-only">Show only differences</button></p>
+<div class="table-scroll">
+<table class="compare">
+  <thead><tr><th scope="col"><span class="sr-only">Property</span></th>
+  {% for c in courses %}<th scope="col"><a href="/course/{{ c.code }}">{{ c.name }}</a><br><span class="code">{{ c.code }}</span>
+    <br><a class="small" href="/compare?{% for x in courses if x.code != c.code %}c={{ x.code }}&amp;{% endfor %}">Remove</a></th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for label, key in rows %}
+    {% set values = [] %}{% for c in courses %}{% set _ = values.append(cell(c, key)|string) %}{% endfor %}
+    <tr class="{{ 'differs' if values|unique|list|length > 1 else 'same' }}"><th scope="row">{{ label }}</th>
+    {% for v in values %}<td>{{ v|safe }}</td>{% endfor %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="small">{{ m.source("input") }} Credits, level, language, mode, assessment, outcomes and reading list. {{ m.source("osiris") }} Blocks, dates, enrolment and staff. A dash means the coordinator has not added it yet.</p>
+{% endif %}
+{% endblock %}
